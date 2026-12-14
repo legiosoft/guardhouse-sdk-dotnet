@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added ML-DSA-65 access token verification alongside RS256 using the issuer's JWKS
+
+### Changed
+- Local JWT validation and introspection now allow both algorithms by default. Explicit `ValidAlgorithms` settings still apply.
+
 ## [1.0.8] - 2026-08-25
 
 ### Changed

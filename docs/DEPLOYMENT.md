@@ -12,20 +12,21 @@ This guide explains how to build, test, pack, and publish `Guardhouse.SDK` to Nu
 
 ## Release State
 
-Before publishing `1.0.6`, verify these files are aligned:
+Before publishing `1.1.0-beta1`, verify these files are aligned:
 
 - `src/Guardhouse.SDK.csproj`
-  - `<Version>1.0.6</Version>`
+  - `<Version>1.1.0-beta1</Version>`
   - `<PackageId>Guardhouse.SDK</PackageId>`
   - `<PackageReadmeFile>README.md</PackageReadmeFile>`
   - `<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>`
 - `CHANGELOG.md`
-  - Has `## [1.0.6] - 2026-08-11`
-  - `Unreleased` is empty
+  - Lists the changes under `Unreleased` until publication
 - `README.md`
   - Contains NuGet-ready setup examples and current package capabilities
 - `docs/SYSTEM_API.md`
-  - Documents the users, roles, permissions, and confirmed user email-change system API surfaces
+  - Existing System API contracts remain unchanged
+
+Build the packages from the commit that passed CI.
 
 ## Local Build Setup
 
@@ -49,16 +50,16 @@ dotnet build .\guardhouse-sdk-dotnet.sln -c Release --no-restore
 
 ## Test
 
-Run the full test project:
+Run the test suite for all target frameworks.
 
 ```powershell
-dotnet test .\tests\Guardhouse.sdk.tests\Guardhouse.sdk.tests.csproj -c Release --no-build -v minimal
+dotnet test .\guardhouse-sdk-dotnet.sln -c Release --no-build -v minimal
 ```
 
 If you need diagnostic output:
 
 ```powershell
-dotnet test .\tests\Guardhouse.sdk.tests\Guardhouse.sdk.tests.csproj -c Release --no-build --logger "console;verbosity=detailed"
+dotnet test .\guardhouse-sdk-dotnet.sln -c Release --no-build --logger "console;verbosity=detailed"
 ```
 
 ## Pack
@@ -72,35 +73,34 @@ dotnet pack .\src\Guardhouse.SDK.csproj -c Release --no-build -o .\artifacts
 Expected outputs:
 
 ```text
-artifacts\Guardhouse.SDK.1.0.6.nupkg
-artifacts\Guardhouse.SDK.1.0.6.snupkg
+artifacts\Guardhouse.SDK.1.1.0-beta1.nupkg
+artifacts\Guardhouse.SDK.1.1.0-beta1.snupkg
 ```
 
 Verify the package files exist:
 
 ```powershell
-Get-ChildItem .\artifacts\Guardhouse.SDK.1.0.6.nupkg, .\artifacts\Guardhouse.SDK.1.0.6.snupkg
+Get-ChildItem .\artifacts\Guardhouse.SDK.1.1.0-beta1.nupkg, .\artifacts\Guardhouse.SDK.1.1.0-beta1.snupkg
 ```
 
 ## Publish To NuGet.org
 
-Use an environment variable for the API key so it does not get stored in shell history:
-
-```powershell
-$env:NUGET_API_KEY = 'YOUR_NUGET_API_KEY'
-```
+Provide `NUGET_API_KEY` through your secret manager or masked interactive input.
+Do not paste the key as a literal in a saved script, terminal command, or chat.
+Check that NuGet does not already list `Guardhouse.SDK` version `1.1.0-beta1`.
 
 Push the package and matching symbols package:
 
-```text
-dotnet nuget push .\artifacts\Guardhouse.SDK.1.0.7.nupkg --source https://api.nuget.org/v3/index.json --api-key NUGET_API_KEY --skip-duplicate
+```powershell
+if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) { throw 'NUGET_API_KEY is required' }
+dotnet nuget push .\artifacts\Guardhouse.SDK.1.1.0-beta1.nupkg --source https://api.nuget.org/v3/index.json --api-key $env:NUGET_API_KEY
 ```
 
 The .NET CLI also pushes the matching `.snupkg` from the same directory unless `--no-symbols` is specified.
 
 After publishing, check the package page:
 
-- `https://www.nuget.org/packages/Guardhouse.SDK/1.0.6`
+- `https://www.nuget.org/packages/Guardhouse.SDK/1.1.0-beta1`
 
 NuGet package indexing can take a few minutes.
 
@@ -109,8 +109,8 @@ NuGet package indexing can take a few minutes.
 After the package is published and verified, tag the release:
 
 ```powershell
-git tag -a v1.0.6 -m "Release version 1.0.6"
-git push origin v1.0.6
+git tag -a v1.1.0-beta1 -m "Release version 1.1.0-beta1"
+git push origin v1.1.0-beta1
 ```
 
 ## GitHub Actions
@@ -132,7 +132,7 @@ It performs:
 - `dotnet test guardhouse-sdk-dotnet.sln --no-build -c Release`
 - test result artifact upload
 
-It does not publish packages to NuGet.org. Publishing `1.0.6` is a manual step unless a dedicated publish workflow is added later.
+Publish to NuGet manually after the workflow passes.
 
 ## Troubleshooting
 
@@ -161,10 +161,9 @@ dotnet build .\guardhouse-sdk-dotnet.sln -c Release --no-restore
 
 ### NuGet push returns 409 Conflict
 
-The package version already exists on NuGet.org. NuGet packages are immutable, so either:
-
-- keep `--skip-duplicate` when re-running a publish command, or
-- increment the package version and rebuild.
+The package version already exists on NuGet.org. Stop and verify what was
+published. Do not suppress the conflict for a new release. NuGet packages are
+immutable. Changed content requires a new version and a new build.
 
 ### Package validation fails
 
@@ -181,17 +180,17 @@ Then rebuild the package:
 dotnet pack .\src\Guardhouse.SDK.csproj -c Release -o .\artifacts
 ```
 
-## Pre-Publish Checklist
+## Release Checklist
 
 - [ ] `git status --short` contains only intentional release changes
 - [ ] `README.md` is accurate for NuGet consumers
-- [ ] `CHANGELOG.md` has the `1.0.6` release section
-- [ ] `src/Guardhouse.SDK.csproj` version is `1.0.6`
+- [ ] `CHANGELOG.md` describes the candidate and is dated only when released
+- [ ] `src/Guardhouse.SDK.csproj` version is `1.1.0-beta1`
 - [ ] `dotnet build .\guardhouse-sdk-dotnet.sln -c Release --no-restore` passes
-- [ ] `dotnet test .\tests\Guardhouse.sdk.tests\Guardhouse.sdk.tests.csproj -c Release --no-build` passes or known failures are documented
-- [ ] `artifacts\Guardhouse.SDK.1.0.6.nupkg` exists
-- [ ] `artifacts\Guardhouse.SDK.1.0.6.snupkg` exists
-- [ ] Package is visible at `https://www.nuget.org/packages/Guardhouse.SDK/1.0.6`
+- [ ] `dotnet test .\guardhouse-sdk-dotnet.sln -c Release --no-build` passes on every supported target framework in CI
+- [ ] `artifacts\Guardhouse.SDK.1.1.0-beta1.nupkg` exists
+- [ ] `artifacts\Guardhouse.SDK.1.1.0-beta1.snupkg` exists
+- [ ] Package is visible at `https://www.nuget.org/packages/Guardhouse.SDK/1.1.0-beta1`
 
 ## Support
 

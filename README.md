@@ -23,14 +23,6 @@ Supported frameworks:
 dotnet add package Guardhouse.SDK --version 1.1.0-beta1
 ```
 
-## Access token signatures in 1.1.0-beta1
-
-The default `ValidAlgorithms` list allows RS256 and ML-DSA-65. An explicit list
-takes precedence. Use `ValidAlgorithms = ["RS256"]` to keep a resource RSA-only.
-
-- `TokenValidationMode.Introspection` delegates token validation to Guardhouse. The SDK requires an active response and validates the applicable claims. Use this mode for opaque tokens.
-- `TokenValidationMode.JwtSignature` verifies access tokens locally using the issuer's JWKS. ML-DSA-65 verification uses Bouncy Castle and requires a public AKP key with a matching `kid`. Discovery and key refresh require connectivity. Local verification does not check revocation.
-
 ## What The SDK Includes
 
 - `IGuardhouseTokenService` for token acquisition, refresh, and introspection
@@ -45,7 +37,7 @@ takes precedence. Use `ValidAlgorithms = ["RS256"]` to keep a resource RSA-only.
 
 - Client credentials token acquisition with in-memory token caching
 - Optional refresh-token support through `offline_access`
-- JWT signature validation using OpenID Connect metadata and JWKS
+- RS256 and ML-DSA-65 access token validation using OpenID Connect metadata and JWKS
 - RFC 7662 token introspection for resource-server validation and client-side inspection
 - Typed external system API clients for users, roles, and permissions
 - HMAC-SHA256 webhook signature validation with timestamp replay protection
@@ -179,10 +171,11 @@ builder.Services.AddGuardhouseResource(options =>
 });
 ```
 
-Validation modes:
+- `TokenValidationMode.JwtSignature` verifies JWTs locally using the issuer's JWKS. ML-DSA-65 requires a public AKP key with a matching `kid`. Local validation does not check revocation.
+- `TokenValidationMode.Introspection` checks tokens through Guardhouse and requires an active response. Use this mode for opaque tokens.
 
-- `TokenValidationMode.JwtSignature` validates JWTs locally using discovered signing keys
-- `TokenValidationMode.Introspection` validates tokens through the Guardhouse introspection endpoint
+Both modes allow RS256 and ML-DSA-65 for signed access tokens by default.
+To accept only RS256, set `options.ValidAlgorithms = new[] { "RS256" };` in `AddGuardhouseResource`.
 
 ### Webhook Receiver
 
