@@ -76,7 +76,9 @@ internal sealed class GuardhouseJwksSigningKeyResolver
             }
 
             var configuration = await TryGetConfigurationAsync(cancellationToken).ConfigureAwait(false);
-            var configKeys = configuration?.SigningKeys?.ToArray() ?? [];
+            // Discovery may expose only the RSA keys in SigningKeys while the raw JWKS
+            // also contains AKP keys. Keep the two sources in the same cache entry.
+            var configKeys = GetDiscoveryKeys(configuration);
             if (configKeys.Length > 0)
             {
                 UpdateCache(configKeys);
@@ -112,6 +114,50 @@ internal sealed class GuardhouseJwksSigningKeyResolver
         }
     }
 
+    private static SecurityKey[] GetDiscoveryKeys(OpenIdConnectConfiguration? configuration)
+    {
+        if (configuration == null)
+        {
+            return [];
+        }
+
+        var rawKeys = configuration.JsonWebKeySet?.Keys;
+        if (rawKeys == null || rawKeys.Count == 0)
+        {
+            return PrepareKeys(configuration.SigningKeys);
+        }
+
+        if (configuration.SigningKeys.Count == 0)
+        {
+            return PrepareKeys(rawKeys);
+        }
+
+        return PrepareKeys(configuration.SigningKeys
+            .Where(key => key is not JsonWebKey { Kty: "AKP" })
+            .Concat(rawKeys.Where(key => key.Kty == "AKP")));
+    }
+
+    private static SecurityKey[] PrepareKeys(IEnumerable<SecurityKey> keys)
+    {
+        var result = new List<SecurityKey>();
+        foreach (var key in keys)
+        {
+            if (key is JsonWebKey { Kty: "AKP" } jwk)
+            {
+                if (GuardhouseMlDsa65Key.FromJwk(jwk) is { } publicKey)
+                {
+                    result.Add(publicKey);
+                }
+            }
+            else
+            {
+                result.Add(key);
+            }
+        }
+
+        return result.ToArray();
+    }
+
     public IEnumerable<SecurityKey> ResolveSigningKeys(
         string token,
         SecurityToken securityToken,
@@ -131,7 +177,7 @@ internal sealed class GuardhouseJwksSigningKeyResolver
         var cachedKeys = TryGetCachedKeys(kid);
         if (cachedKeys != null && cachedKeys.Length > 0)
         {
-            return cachedKeys;
+            return MatchKeys(cachedKeys, kid);
         }
 
         if (!string.IsNullOrWhiteSpace(kid))
@@ -209,7 +255,7 @@ internal sealed class GuardhouseJwksSigningKeyResolver
             }
 
             var jwks = new JsonWebKeySet(json);
-            var keys = jwks.Keys?.Cast<SecurityKey>().ToArray() ?? [];
+            var keys = PrepareKeys(jwks.Keys);
             LogKeySummary(keys, jwksUri);
             return keys;
         }
@@ -266,14 +312,14 @@ internal sealed class GuardhouseJwksSigningKeyResolver
             keys.AddRange(validationParameters.IssuerSigningKeys);
         }
 
-        if (keys.Count == 0)
-        {
-            return [];
-        }
+        return MatchKeys(PrepareKeys(keys), kid);
+    }
 
+    private static SecurityKey[] MatchKeys(SecurityKey[] keys, string? kid)
+    {
         if (string.IsNullOrWhiteSpace(kid))
         {
-            return keys.ToArray();
+            return keys.Where(key => key is not GuardhouseMlDsa65Key).ToArray();
         }
 
         return keys.Where(key => string.Equals(key.KeyId, kid, StringComparison.Ordinal)).ToArray();

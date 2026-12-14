@@ -8,7 +8,7 @@ namespace Guardhouse.SDK.Tests.Extensions;
 public class LoggerExtensionsTests
 {
     [Fact]
-    public void LogDebugIf_ShouldEscapeControlCharactersInTemplateAndStringArguments()
+    public void LogDebugIf_ShouldEscapeTemplateAndRedactStringArguments()
     {
         var logger = new RecordingLogger();
 
@@ -18,7 +18,7 @@ public class LoggerExtensionsTests
             "first\r\nsecond\tthird\u2028fourth\u0001");
 
         logger.Messages.Should().ContainSingle()
-            .Which.Should().Be(@"User input:\nfirst\r\nsecond\tthird\u2028fourth\u0001");
+            .Which.Should().Be(@"User input:\n[REDACTED]");
     }
 
     [Fact]

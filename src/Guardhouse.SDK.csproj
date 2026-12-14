@@ -8,7 +8,7 @@
         <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
 
         <PackageId>Guardhouse.SDK</PackageId>
-        <Version>1.0.9</Version>
+        <Version>1.1.0-beta1</Version>
         <Authors>LEGIOSOFT SOLUTIONS S.L.</Authors>
         <Company>LEGIOSOFT SOLUTIONS S.L.</Company>
         <Product>Guardhouse SDK for .NET</Product>
@@ -21,12 +21,13 @@
         <PackageIcon>icon.png</PackageIcon>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageReleaseNotes>
-            1.0.9 - support named resource authentication schemes.
+            1.1.0-beta1 - RS256 and ML-DSA-65 access token validation.
 
             Changes:
-            - Add a named AddGuardhouseResource overload for independent resource settings
-            - Preserve the selected resource scheme during opaque-token validation
-            - Isolate introspection cache entries for named resources
+            - Preserve the named authentication schemes and isolated introspection caches from 1.0.9
+            - Accept RS256 and ML-DSA-65 by default in introspection mode, subject to Guardhouse validation
+            - Preserve explicitly configured algorithm allowlists
+            - Verify RS256 and ML-DSA-65 locally using issuer signing keys, including mixed JWKS during rotation
         </PackageReleaseNotes>
         <PackageTags>openid;oauth2;openid-connect;authentication;authorization;jwt;identityserver;guardhouse;idaas;security;resource-server;client-credentials;token-validation;jwks;introspection;polly;system-api;users;roles;permissions</PackageTags>
 
@@ -65,8 +66,11 @@
 
     <ItemGroup>
         <PackageReference Include="Polly" Version="8.6.5" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+        <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
         <PackageReference Include="NodaTime" Version="3.2.3" />
-        <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.15.0" />
+        <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.23.0" />
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
     </ItemGroup>
 
     <ItemGroup Condition="'$(TargetFramework)' == 'net6.0'">

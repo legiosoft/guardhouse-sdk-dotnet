@@ -115,9 +115,11 @@ public class GuardhouseResourceOptions
         IntrospectionCredentialTransmission.FormData;
 
     /// <summary>
-    /// The list of valid signing algorithms for tokens (default: ["RS256"]).
+    /// Allowed access token signing algorithms for local JWT validation and introspection.
+    /// Override this list to restrict a resource to a single algorithm.
     /// </summary>
-    public string[] ValidAlgorithms { get; set; } = [GuardhouseConstants.Algorithms.RS256];
+    public string[] ValidAlgorithms { get; set; } =
+        [GuardhouseConstants.Algorithms.RS256, GuardhouseConstants.Algorithms.MLDSA65];
 
     /// <summary>
     /// The list of valid token types (default: ["at+jwt"]).

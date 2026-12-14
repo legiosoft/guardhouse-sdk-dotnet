@@ -20,8 +20,16 @@ Supported frameworks:
 ## Installation
 
 ```bash
-dotnet add package Guardhouse.SDK
+dotnet add package Guardhouse.SDK --version 1.1.0-beta1
 ```
+
+## Access token signatures in 1.1.0-beta1
+
+The default `ValidAlgorithms` list allows RS256 and ML-DSA-65. An explicit list
+takes precedence. Use `ValidAlgorithms = ["RS256"]` to keep a resource RSA-only.
+
+- `TokenValidationMode.Introspection` delegates token validation to Guardhouse. The SDK requires an active response and validates the applicable claims. Use this mode for opaque tokens.
+- `TokenValidationMode.JwtSignature` verifies access tokens locally using the issuer's JWKS. ML-DSA-65 verification uses Bouncy Castle and requires a public AKP key with a matching `kid`. Discovery and key refresh require connectivity. Local verification does not check revocation.
 
 ## What The SDK Includes
 

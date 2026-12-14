@@ -14,6 +14,7 @@ public static class GuardhouseConstants
     public static class Algorithms
     {
         public const string RS256 = "RS256";
+        public const string MLDSA65 = "ML-DSA-65";
         public const string None = "none";
     }
 
